@@ -7,3 +7,8 @@ dist/
 .vscode/
 .idea/
 coverage/
+public/data/gaia_merged.bin
+
+public/data/stars-full.json
+
+public/data/stars.tmp.json
