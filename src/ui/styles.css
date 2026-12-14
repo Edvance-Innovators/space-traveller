@@ -1,0 +1,10 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #app { width: 100%; height: 100%; overflow: hidden; background: #000; }
+#viewport { display: block; width: 100%; height: 100%; }
+#ui-root { position: absolute; inset: 0; pointer-events: none; font-family: monospace; color: #fff; }
+#ui-root > * { pointer-events: auto; }
+.hud { position: absolute; top: 1rem; left: 1rem; font-size: 0.85rem; line-height: 1.4; }
+.hud > div { margin-bottom: 0.25rem; }
+.time-controls { position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%); display: flex; gap: 0.5rem; }
+.time-controls button { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid #444; padding: 0.4rem 0.8rem; cursor: pointer; }
+.provenance-badge { display: inline-block; padding: 0.1rem 0.4rem; border-radius: 2px; font-size: 0.75rem; }

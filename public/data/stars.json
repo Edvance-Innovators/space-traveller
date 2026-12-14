@@ -1,0 +1,7 @@
+[
+  { "id": "sirius",    "name": "Sirius",           "ra": 101.287, "dec": -16.716, "distanceLy": 8.6,   "mag": -1.46 },
+  { "id": "vega",      "name": "Vega",             "ra": 279.234, "dec": 38.784,  "distanceLy": 25.0,  "mag": 0.03 },
+  { "id": "betelgeuse","name": "Betelgeuse",       "ra": 88.793,  "dec": 7.407,   "distanceLy": 642.0, "mag": 0.42 },
+  { "id": "proxima",   "name": "Proxima Centauri", "ra": 217.429, "dec": -62.679, "distanceLy": 4.24,  "mag": 11.13 },
+  { "id": "polaris",   "name": "Polaris",          "ra": 37.954,  "dec": 89.264,  "distanceLy": 433.0, "mag": 1.98 }
+]
