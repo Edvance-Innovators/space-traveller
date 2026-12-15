@@ -11,6 +11,7 @@ export class HUD {
       <div class="hud-vessel">---</div>
       <div class="hud-camera">camera: ---</div>
       <div class="hud-speed">speed: ---</div>
+      <div class="hud-scale">scale: ---</div>
     `;
     root.appendChild(this.el);
 
@@ -45,6 +46,13 @@ export class HUD {
 
     bus.on('time:speed', (s) => {
       this._renderSpeed(s);
+    });
+    bus.on('scale:changed', (scale) => {
+      console.log('scale:', scale);
+    });
+    bus.on('scale:changed', (scale) => {
+      const el = this.el.querySelector('.hud-scale');
+      if (el) el.textContent = `scale: ${scale}`;
     });
   }
 

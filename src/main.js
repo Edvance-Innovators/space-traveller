@@ -19,6 +19,10 @@ import {
   generateProceduralGalaxy
 } from '@/cosmos/ProceduralGenerator.js';
 import { bus } from '@/core/EventBus.js';
+import { ScaleManager } from '@/rendering/ScaleManager.js';
+import { LODManager } from '@/rendering/LODManager.js';
+const lodMgr = new LODManager();
+const scaleMgr = new ScaleManager();
 
 const canvas = document.getElementById('viewport');
 const uiRoot = document.getElementById('ui-root');
@@ -35,6 +39,8 @@ window.__clock = clock;
 window.__scene = sceneMgr.scene;
 window.__camera = sceneMgr.camera;
 window.__cameraCtrl = cameraCtrl;
+window.__scale = scaleMgr;
+window.__lod = lodMgr;
 
 new HUD(uiRoot);
 new InfoPanel(uiRoot);
@@ -86,6 +92,28 @@ window.__planets = planets;
 
 // --- Scale: 1 AU = 200 scene units so orbital motion is visible ---
 const AU = 200;
+// Planet textures
+const planetTextures = {
+  earth: '/textures/planets/earth.jpg',
+  mars: '/textures/planets/mars.jpg',
+  jupiter: '/textures/planets/jupiter.jpg',
+  saturn: '/textures/planets/saturn.jpg'
+};
+const planetColors = {
+  mercury: 0xaaaaaa, venus: 0xffcc88, earth: 0x3388ff, mars: 0xcc5533,
+  jupiter: 0xddaa77, saturn: 0xeedd99, uranus: 0x88ddee, neptune: 0x3366cc
+};
+
+planetNames.forEach((name) => {
+  const mesh = createPlanet({
+    radius: planetRadii[name],
+    name,
+    color: planetColors[name],
+    textureUrl: planetTextures[name] || null
+  });
+  planets[name] = mesh;
+  sceneMgr.scene.add(mesh);
+});
 
 // --- Camera view toggle (V key): chase ↔ system ---
 window.addEventListener('keydown', (e) => {
@@ -102,7 +130,8 @@ let frameCount = 0;
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
-
+  // in frame():
+  scaleMgr.update(sceneMgr.camera.position);
   clock.tick(dt);
   vesselMgr.update(dt);
   cameraCtrl.update(dt);
