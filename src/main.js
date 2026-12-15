@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { Renderer } from '@/core/Renderer.js';
 import { SceneManager } from '@/core/SceneManager.js';
 import { CameraController } from '@/core/CameraController.js';
@@ -28,15 +29,35 @@ const input = new InputManager(canvas);
 const clock = new AstroClock();
 const floatingOrigin = new FloatingOrigin(sceneMgr);
 
+// --- Debug hooks (exposed on window for browser-console inspection) ---
+window.__clock = clock;
+window.__scene = sceneMgr.scene;
+window.__camera = sceneMgr.camera;
+window.__cameraCtrl = cameraCtrl;
+
 new HUD(uiRoot);
 new InfoPanel(uiRoot);
 mountTimeControls(uiRoot, clock);
+
+// --- Lighting: Sun light at origin + faint ambient ---
+const sunLight = new THREE.PointLight(0xffffff, 50000, 0, 0);
+sunLight.position.set(0, 0, 0);
+sceneMgr.scene.add(sunLight);
+sceneMgr.scene.add(new THREE.AmbientLight(0x222222));
+
+// --- Sun mesh at origin ---
+const sun = createPlanet({ radius: 15, color: 0xffee88, name: 'sun' });
+sun.material.emissive = new THREE.Color(0xffee88);
+sun.material.emissiveIntensity = 2;
+sceneMgr.scene.add(sun);
 
 const vesselMgr = new VesselManager(input);
 vesselMgr.load(VESSELS);
 cameraCtrl.target = vesselMgr.active.object;
 
 const cosmic = new CosmicModel(clock);
+window.__cosmic = cosmic;
+
 cosmic.init().then(() => {
   sceneMgr.scene.add(new StarfieldRenderer(cosmic.stars).build());
 }).catch((err) => {
@@ -46,18 +67,37 @@ cosmic.init().then(() => {
 
 // Procedural background + simulated galaxy (provenance: simulated)
 sceneMgr.scene.add(generateProceduralStarfield(5000, 1e5));
-sceneMgr.scene.add(generateProceduralGalaxy({ radius: 8e5, count: 20000 }));
+sceneMgr.scene.add(generateProceduralGalaxy({ radius: 8e5, count: 5000 }));
 
-// Planets driven by the Kepler ephemeris
+// --- Planets driven by the Kepler ephemeris ---
 const planetNames = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+const planetRadii = {
+  mercury: 3, venus: 5, earth: 5, mars: 4,
+  jupiter: 15, saturn: 13, uranus: 10, neptune: 10
+};
 const planets = {};
 planetNames.forEach((name) => {
-  const mesh = createPlanet({ radius: name === 'earth' ? 1.2 : 2.0, name });
+  const mesh = createPlanet({ radius: planetRadii[name], name });
   planets[name] = mesh;
   sceneMgr.scene.add(mesh);
 });
+window.__planets = planets;
+
+// --- Scale: 1 AU = 200 scene units so orbital motion is visible ---
+const AU = 200;
+
+// --- Camera view toggle (V key): chase ↔ system ---
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyV') {
+    const next = cameraCtrl.mode === 'system' ? 'chase' : 'system';
+    cameraCtrl.setMode(next);
+    console.log('camera mode:', next);
+  }
+});
 
 let last = performance.now();
+let frameCount = 0;
+
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
@@ -68,11 +108,19 @@ function frame(now) {
   floatingOrigin.update(vesselMgr.active.position);
 
   // Update planet positions from ephemeris (AU → scene units)
-  const AU = SETTINGS.units.sceneUnitPerAU * 100;
-  planetNames.forEach((name) => {
+  for (const name of planetNames) {
     const p = cosmic.ephemeris.planetPosition(name);
     planets[name].position.set(p.x * AU, p.y * AU, p.z * AU);
-  });
+  }
+
+  // Periodic debug log (~1 per second at 60 fps)
+  frameCount++;
+  if (frameCount % 60 === 0) {
+    const e = planets.earth.position;
+    console.log(
+      `[frame ${frameCount}] speed=${clock.speed} earth=(${e.x.toFixed(1)}, ${e.y.toFixed(1)}, ${e.z.toFixed(1)})`
+    );
+  }
 
   renderer.render(sceneMgr.scene, sceneMgr.camera);
   requestAnimationFrame(frame);
