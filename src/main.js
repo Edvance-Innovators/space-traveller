@@ -18,6 +18,7 @@ import {
   generateProceduralStarfield,
   generateProceduralGalaxy
 } from '@/cosmos/ProceduralGenerator.js';
+import { bus } from '@/core/EventBus.js';
 
 const canvas = document.getElementById('viewport');
 const uiRoot = document.getElementById('ui-root');
@@ -131,4 +132,43 @@ window.addEventListener('resize', () => {
   sceneMgr.camera.aspect = window.innerWidth / window.innerHeight;
   sceneMgr.camera.updateProjectionMatrix();
   renderer.resize();
+});
+// --- Camera view + speed keyboard controls ---
+window.addEventListener('keydown', (e) => {
+  switch (e.code) {
+    case 'Digit1': cameraCtrl.setMode('chase');  console.log('view: chase');  break;
+    case 'Digit2': cameraCtrl.setMode('system'); console.log('view: system'); break;
+    case 'Digit3': cameraCtrl.setMode('top');    console.log('view: top');    break;
+    case 'Digit4': cameraCtrl.setMode('free');   console.log('view: free');   break;
+    case 'Digit5':
+      cameraCtrl.setTarget(planets.earth);
+      cameraCtrl.setMode('target');
+      console.log('view: target Earth');
+      break;
+    case 'KeyT': {
+      // Cycle planet target while in target mode
+      const names = planetNames;
+      const idx = names.indexOf(cameraCtrl.target?.name);
+      const nextName = names[(idx + 1) % names.length];
+      cameraCtrl.setTarget(planets[nextName]);
+      cameraCtrl.setMode('target');
+      console.log('target:', nextName);
+      break;
+    }
+    case 'Equal':
+    case 'NumpadAdd':
+      clock.setSpeed(clock.speed * 2);
+      bus.emit('time:speed', clock.speed);
+      break;
+    case 'Minus':
+    case 'NumpadSubtract':
+      clock.setSpeed(clock.speed / 2);
+      bus.emit('time:speed', clock.speed);
+      break;
+    case 'Digit0':
+      clock.setSpeed(1);
+      bus.emit('time:speed', 1);
+      break;
+
+  }
 });
